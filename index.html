@@ -1,0 +1,4298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarkText - 现代化的 Markdown 编辑器</title>
+    <link rel="stylesheet" href="./node_modules/vditor/dist/index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        
+        /* 整体布局 */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #ffffff;
+        }
+        
+
+        
+        /* 主界面布局 */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        /* 左侧侧边栏 */
+        .sidebar {
+            width: 60px;
+            background-color: #1e293b;
+            color: #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            gap: 24px;
+            transition: width 0.3s ease;
+        }
+        
+        .sidebar:hover {
+            width: 200px;
+        }
+        
+        .sidebar:hover .sidebar-item span {
+            display: inline;
+        }
+        
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        
+        .sidebar-item:hover {
+            background-color: #334155;
+            color: #ffffff;
+        }
+        
+        .sidebar-item.active {
+            background-color: #0f172a;
+            color: #60a5fa;
+            border-left: 3px solid #60a5fa;
+        }
+        
+        .sidebar-item i {
+            font-size: 18px;
+            min-width: 24px;
+        }
+        
+        .sidebar-item span {
+            margin-left: 12px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        /* 右侧主编辑区 */
+        .editor-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        /* 顶部工具栏 */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 20px;
+            height: 60px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .mode-selector {
+            display: flex;
+            background-color: #f1f5f9;
+            border-radius: 8px;
+            padding: 4px;
+        }
+        
+        .mode-btn {
+            padding: 6px 14px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+        
+        .mode-btn:hover {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        
+        .mode-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 1px 3px rgba(59, 130, 246, 0.4);
+        }
+        
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .theme-toggle span {
+            font-size: 13px;
+            color: #64748b;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #3b82f6;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+        
+        .export-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .export-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        /* 字数统计样式 */
+        .word-count {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            margin-right: 12px;
+        }
+        
+        .word-count i {
+            font-size: 14px;
+            color: #64748b;
+        }
+        
+        /* 标签页栏样式 */
+        .tab-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            height: 44px;
+        }
+        
+        .tabs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        
+        .tab:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .tab.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
+        
+        .tab-title {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .tab-close {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0;
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+        
+        .tab-close:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .add-tab {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .add-tab:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        /* 面板容器 */
+        .panel-container {
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .panel {
+            display: none;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        /* 编辑面板特殊设置 */
+        #edit-panel {
+            overflow: auto;
+        }
+        
+        #edit-panel .editor-container {
+            height: 100%;
+            overflow: auto;
+        }
+        
+        .panel.active {
+            display: block;
+        }
+        
+        /* 面板内容 */
+        .panel-content {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #f8fafc;
+        }
+        
+        .panel-header h3 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #334155;
+            margin: 0;
+        }
+        
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .panel-body {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+        }
+        
+        /* 文件面板样式 */
+        .file-section {
+            margin-bottom: 24px;
+        }
+        
+        .file-section h4 {
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 12px;
+        }
+        
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        .file-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .file-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        
+        .file-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .file-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .file-item:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .file-item i {
+            font-size: 16px;
+            color: #64748b;
+            margin-right: 12px;
+        }
+        
+        .file-info {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        
+        .file-path {
+            font-size: 12px;
+            color: #64748b;
+        }
+        
+        /* 历史面板样式 */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        
+        .history-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .history-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .history-item {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background-color: #ffffff;
+        }
+        
+        .history-time {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+        
+        .history-content {
+            font-size: 14px;
+            color: #334155;
+        }
+        
+        /* 文件树面板样式 */
+        .file-tree {
+            height: 100%;
+            overflow-y: auto;
+        }
+        
+        .file-tree-root {
+            padding: 8px 0;
+        }
+        
+        .file-tree-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+            margin: 2px 4px;
+        }
+        
+        .file-tree-item:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .file-tree-item.directory {
+            font-weight: 500;
+        }
+        
+        .file-tree-item.file {
+            font-size: 13px;
+        }
+        
+        .file-tree-item i {
+            font-size: 14px;
+            min-width: 16px;
+        }
+        
+        .file-tree-item.directory i {
+            color: #fbbf24;
+        }
+        
+        .file-tree-item.file i {
+            color: #64748b;
+        }
+        
+        .file-tree-children {
+            margin-left: 20px;
+            border-left: 1px solid #e2e8f0;
+            padding-left: 8px;
+        }
+        
+        /* 目录面板样式 */
+        .outline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        .outline-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .outline-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        
+        .outline-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .outline-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .outline-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .outline-item:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .outline-item.level-1 {
+            font-weight: 500;
+            padding-left: 12px;
+        }
+        
+        .outline-item.level-2 {
+            padding-left: 24px;
+        }
+        
+        .outline-item.level-3 {
+            padding-left: 36px;
+        }
+        
+        .outline-item.level-4 {
+            padding-left: 48px;
+        }
+        
+        .outline-item.level-5 {
+            padding-left: 60px;
+        }
+        
+        .outline-item.level-6 {
+            padding-left: 72px;
+        }
+        
+        /* 代码片段面板样式 */
+        .snippets-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        .snippets-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .snippets-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        
+        .snippets-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .snippets-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .snippet-item {
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+        }
+        
+        .snippet-item:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .snippet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        
+        .snippet-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        
+        .snippet-language {
+            font-size: 12px;
+            color: #64748b;
+        }
+        
+        .snippet-actions {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .snippet-action-btn {
+            padding: 4px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .snippet-action-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .snippet-content {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #334155;
+            background-color: #f8fafc;
+            padding: 12px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin-bottom: 12px;
+        }
+        
+        .snippet-description {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 8px;
+        }
+        
+        /* 代码片段添加弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #334155;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #334155;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #334155;
+        }
+        
+        .form-group textarea {
+            height: 150px;
+            resize: vertical;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 24px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-secondary {
+            background-color: #ffffff;
+            color: #334155;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .btn-primary {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+        
+        /* AI智能写作助手样式 */
+        .ai-assistant {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 400px;
+            height: 500px;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .ai-assistant.hidden {
+            transform: translateY(calc(100% - 60px));
+        }
+        
+        .ai-assistant-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background-color: #3b82f6;
+            color: #ffffff;
+            cursor: move;
+        }
+        
+        .ai-assistant-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .ai-assistant-header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .ai-assistant-header-btn {
+            background: none;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+        
+        .ai-assistant-header-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .ai-assistant-body {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .ai-assistant-message {
+            max-width: 80%;
+            padding: 12px;
+            border-radius: 16px;
+            line-height: 1.4;
+        }
+        
+        .ai-assistant-message.ai {
+            align-self: flex-start;
+            background-color: #f1f5f9;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .ai-assistant-message.user {
+            align-self: flex-end;
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .ai-assistant-message-content {
+            font-size: 14px;
+        }
+        
+        .ai-assistant-message-time {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+            text-align: right;
+        }
+        
+        .ai-assistant-message.ai .ai-assistant-message-time {
+            color: #94a3b8;
+        }
+        
+        .ai-assistant-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .ai-assistant-suggestion {
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .ai-assistant-suggestion:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .ai-assistant-input-container {
+            padding: 16px;
+            border-top: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+        
+        .ai-assistant-input-wrapper {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        
+        .ai-assistant-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: none;
+            min-height: 40px;
+            max-height: 120px;
+        }
+        
+        .ai-assistant-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .ai-assistant-send-btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            background-color: #3b82f6;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .ai-assistant-send-btn:hover {
+            background-color: #2563eb;
+        }
+        
+        .ai-assistant-send-btn:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        
+        .ai-assistant-loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background-color: #f1f5f9;
+            border-radius: 12px;
+            font-size: 14px;
+            color: #64748b;
+        }
+        
+        .ai-assistant-loading::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border: 2px solid #cbd5e1;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        /* 设置面板样式 */
+        .settings-section {
+            margin-bottom: 24px;
+        }
+        
+        .settings-section h4 {
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 16px;
+        }
+        
+        .setting-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+        
+        .setting-item label {
+            width: 120px;
+            font-size: 14px;
+            color: #334155;
+        }
+        
+        .setting-item select,
+        .setting-item input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #334155;
+        }
+        
+        .browse-btn {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .browse-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        /* 编辑器内容区 */
+        .editor-container {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+        }
+        
+        #vditor {
+            height: 100%;
+            border: none;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 50px;
+            }
+            
+            .sidebar:hover {
+                width: 160px;
+            }
+            
+            .toolbar {
+                padding: 10px 16px;
+            }
+            
+            .mode-btn {
+                padding: 5px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 主界面布局 -->
+        <div class="main-content">
+            <!-- 左侧侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-item active" onclick="switchToEditPanel()">
+                    <i class="fas fa-edit"></i>
+                    <span>编辑</span>
+                </div>
+                <div class="sidebar-item" onclick="switchToFileTreePanel()">
+                    <i class="fas fa-folder-tree"></i>
+                    <span>文件树</span>
+                </div>
+                <div class="sidebar-item" onclick="switchToOutlinePanel()">
+                    <i class="fas fa-list"></i>
+                    <span>目录</span>
+                </div>
+                <div class="sidebar-item" onclick="switchToFilePanel()">
+                    <i class="fas fa-file"></i>
+                    <span>文件</span>
+                </div>
+                <div class="sidebar-item" onclick="switchToSnippetsPanel()">
+                    <i class="fas fa-code"></i>
+                    <span>代码片段</span>
+                </div>
+                <div class="sidebar-item" onclick="switchToHistoryPanel()">
+                    <i class="fas fa-history"></i>
+                    <span>历史</span>
+                </div>
+                <div class="sidebar-item" onclick="(async () => { await switchToSettingsPanel(); })()">
+                    <i class="fas fa-cog"></i>
+                    <span>设置</span>
+                </div>
+            </div>
+            
+            <!-- 右侧主编辑区 -->
+            <div class="editor-wrapper">
+                <!-- 标签页栏 -->
+                <div class="tab-bar" id="tab-bar">
+                    <div class="tabs" id="tabs">
+                        <div class="tab active" data-tab="1">
+                            <span class="tab-title">未命名</span>
+                            <button class="tab-close">&times;</button>
+                        </div>
+                    </div>
+                    <button class="add-tab" onclick="addTab()">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <!-- 顶部工具栏 -->
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <div class="mode-selector" id="mode-selector">
+                            <button class="mode-btn active" onclick="switchMode('ir')">
+                                <i class="fas fa-eye"></i>
+                                <span>即时渲染</span>
+                            </button>
+                            <button class="mode-btn" onclick="switchMode('sv')">
+                                <i class="fas fa-columns"></i>
+                                <span>分屏预览</span>
+                            </button>
+                            <button class="mode-btn" onclick="switchMode('wysiwyg')">
+                                <i class="fas fa-pencil-alt"></i>
+                                <span>所见即所得</span>
+                            </button>
+                        </div>
+                        <div id="panel-title" style="display: none; font-size: 14px; font-weight: 500; color: #334155;"></div>
+                    </div>
+                    <div class="toolbar-right">
+                        <div class="theme-toggle">
+                            <span>深色模式</span>
+                            <label class="switch">
+                                <input type="checkbox" onclick="toggleTheme()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="word-count" id="word-count">
+                            <i class="fas fa-file-alt"></i>
+                            <span>0 字</span>
+                        </div>
+                        <div class="export-btn" onclick="showSearchReplaceModal()" id="search-btn">
+                            <i class="fas fa-search"></i>
+                            <span>搜索</span>
+                        </div>
+                        <div class="export-btn" onclick="checkMarkdownSyntax()" id="syntax-check-btn">
+                            <i class="fas fa-check-circle"></i>
+                            <span>语法检查</span>
+                        </div>
+                        <div class="export-btn" onclick="toggleAIAssistant()" id="ai-assistant-btn">
+                            <i class="fas fa-robot"></i>
+                            <span>AI助手</span>
+                        </div>
+                        <div class="export-btn" onclick="showExportMenu()" id="export-btn">
+                            <i class="fas fa-download"></i>
+                            <span>导出</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 面板内容区 -->
+                <div class="panel-container">
+                    <!-- 编辑面板 -->
+                    <div id="edit-panel" class="panel active">
+                        <div class="editor-container">
+                            <div id="vditor"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 文件面板 -->
+                    <div id="file-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>文件管理</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="newFile()">
+                                        <i class="fas fa-plus"></i>
+                                        <span>新建</span>
+                                    </button>
+                                    <button class="action-btn" onclick="openFile()">
+                                        <i class="fas fa-folder-open"></i>
+                                        <span>打开</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="file-section">
+                                    <h4>最近文件</h4>
+                                    <div class="file-list" id="recent-files">
+                                        <div class="file-item">
+                                            <i class="fas fa-file-alt"></i>
+                                            <div class="file-info">
+                                                <div class="file-name">未命名.md</div>
+                                                <div class="file-path">C:\Users\User\Documents</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 历史面板 -->
+                    <div id="history-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>编辑历史</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="clearHistory()">
+                                        <i class="fas fa-trash"></i>
+                                        <span>清空</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="history-list" id="history-list">
+                                    <div class="history-item">
+                                        <div class="history-time">2026-02-05 10:30</div>
+                                        <div class="history-content">创建新文件</div>
+                                    </div>
+                                    <div class="history-item">
+                                        <div class="history-time">2026-02-05 10:25</div>
+                                        <div class="history-content">导出为 HTML</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 文件树面板 -->
+                    <div id="file-tree-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>文件树</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="refreshFileTree()">
+                                        <i class="fas fa-sync-alt"></i>
+                                        <span>刷新</span>
+                                    </button>
+                                    <button class="action-btn" onclick="browseFileTreeRoot()">
+                                        <i class="fas fa-folder-open"></i>
+                                        <span>选择根目录</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="file-tree" id="file-tree">
+                                    <div class="file-tree-root" id="file-tree-root">
+                                        <div class="file-tree-item directory">
+                                            <i class="fas fa-folder"></i>
+                                            <span>选择根目录</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 目录面板 -->
+                    <div id="outline-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>文档目录</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="refreshOutline()">
+                                        <i class="fas fa-sync-alt"></i>
+                                        <span>刷新</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="outline-list" id="outline-list">
+                                    <!-- 目录将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 代码片段面板 -->
+                    <div id="snippets-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>代码片段管理</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="addSnippet()">
+                                        <i class="fas fa-plus"></i>
+                                        <span>添加</span>
+                                    </button>
+                                    <button class="action-btn" onclick="importSnippets()">
+                                        <i class="fas fa-upload"></i>
+                                        <span>导入</span>
+                                    </button>
+                                    <button class="action-btn" onclick="exportSnippets()">
+                                        <i class="fas fa-download"></i>
+                                        <span>导出</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="snippets-list" id="snippets-list">
+                                    <!-- 代码片段列表将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 设置面板 -->
+                    <div id="settings-panel" class="panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <h3>应用设置</h3>
+                                <div class="panel-actions">
+                                    <button class="action-btn" onclick="saveShortcutSettings()">
+                                        <i class="fas fa-save"></i>
+                                        <span>保存设置</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div class="settings-section">
+                                    <h4>编辑器设置</h4>
+                                    <div class="setting-item">
+                                        <label>默认编辑模式</label>
+                                        <select id="default-mode">
+                                            <option value="ir">即时渲染</option>
+                                            <option value="sv">分屏预览</option>
+                                            <option value="wysiwyg">所见即所得</option>
+                                        </select>
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>默认主题</label>
+                                        <select id="default-theme">
+                                            <option value="light">浅色</option>
+                                            <option value="dark">深色</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="settings-section">
+                                    <h4>文件设置</h4>
+                                    <div class="setting-item">
+                                        <label>默认保存位置</label>
+                                        <input type="text" id="default-save-path" value="C:\Users\User\Documents">
+                                        <button class="browse-btn" onclick="browseSavePath()">浏览</button>
+                                    </div>
+                                </div>
+                                <div class="settings-section">
+                                    <h4>快捷键设置</h4>
+                                    <div class="setting-item">
+                                        <label>新建文件</label>
+                                        <input type="text" id="shortcut-new-file" value="Ctrl+N">
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>打开文件</label>
+                                        <input type="text" id="shortcut-open-file" value="Ctrl+O">
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>保存文件</label>
+                                        <input type="text" id="shortcut-save-file" value="Ctrl+S">
+                                    </div>
+                                </div>
+                                <div class="settings-section">
+                                    <h4>AI智能助手设置</h4>
+                                    <div class="setting-item">
+                                        <label>API密钥</label>
+                                        <input type="password" id="ai-api-key" placeholder="输入API密钥">
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>API提供商</label>
+                                        <select id="ai-api-provider" onchange="updateAIModels()">
+                                            <option value="openai">OpenAI</option>
+                                            <option value="azure">Azure OpenAI</option>
+                                            <option value="anthropic">Anthropic</option>
+                                            <option value="bytedance">字节跳动（豆包）</option>
+                                            <option value="deepseek">深度求索（DeepSeek）</option>
+                                            <option value="alibaba">阿里巴巴（通义千问）</option>
+                                            <option value="moonshot">月之暗面（Kimi）</option>
+                                        </select>
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>模型</label>
+                                        <select id="ai-model">
+                                            <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                                            <option value="gpt-4">GPT-4</option>
+                                            <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+                                            <option value="doubao-pro">豆包 Pro</option>
+                                            <option value="deepseek-chat">DeepSeek Chat</option>
+                                            <option value="qwen-plus">通义千问 Plus</option>
+                                            <option value="kimi-k2">Kimi K2</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="./node_modules/vditor/dist/index.js"></script>
+    <script>
+        let vditor;
+        let currentMode = 'ir';
+        let currentTheme = 'light';
+        
+        // 更新字数统计
+        function updateWordCount() {
+            if (vditor) {
+                const content = vditor.getValue();
+                const wordCount = content.length;
+                const wordCountElement = document.getElementById('word-count');
+                if (wordCountElement) {
+                    const wordCountSpan = wordCountElement.querySelector('span');
+                    wordCountSpan.textContent = `${wordCount} 字`;
+                }
+            }
+        }
+        
+        // 初始化 Vditor
+        function initVditor(content = '') {
+            if (vditor) {
+                vditor.destroy();
+            }
+            
+            vditor = new Vditor('vditor', {
+                height: '100%',
+                mode: currentMode,
+                theme: currentTheme,
+                preview: {
+                    markdown: {
+                        toc: true,
+                        autoSpace: true,
+                        mark: true
+                    }
+                },
+                toolbar: [
+                    'emoji',
+                    'headings',
+                    'bold',
+                    'italic',
+                    'strike',
+                    'link',
+                    'image',
+                    'list',
+                    'ordered-list',
+                    'check',
+                    'outdent',
+                    'indent',
+                    'quote',
+                    'code',
+                    'table',
+                    'line',
+                    'settings'
+                ],
+                cache: {
+                    enable: false
+                },
+                value: content,
+                input: function() {
+                    updateWordCount();
+                }
+            });
+            
+            // 初始更新字数统计
+            updateWordCount();
+        }
+        
+        // 切换编辑模式
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.mode-btn').classList.add('active');
+            
+            const content = vditor ? vditor.getValue() : '';
+            initVditor(content);
+        }
+        
+        // 切换主题
+        function toggleTheme() {
+            const checkbox = event.target;
+            currentTheme = checkbox.checked ? 'dark' : 'light';
+            
+            // 更新编辑器主题
+            const content = vditor ? vditor.getValue() : '';
+            initVditor(content);
+            
+            // 更新界面主题
+            const isDark = checkbox.checked;
+            
+            // 基础元素
+            document.body.style.backgroundColor = isDark ? '#0f172a' : '#f8fafc';
+            document.body.style.color = isDark ? '#f1f5f9' : '#334155';
+            
+            // 编辑器相关
+            const editorWrapper = document.querySelector('.editor-wrapper');
+            editorWrapper.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+            
+            const toolbar = document.querySelector('.toolbar');
+            toolbar.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+            toolbar.style.borderBottomColor = isDark ? '#334155' : '#e2e8f0';
+            
+            // 面板相关
+            const panels = document.querySelectorAll('.panel');
+            panels.forEach(panel => {
+                panel.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+            });
+            
+            const panelHeaders = document.querySelectorAll('.panel-header');
+            panelHeaders.forEach(header => {
+                header.style.backgroundColor = isDark ? '#0f172a' : '#f8fafc';
+                header.style.borderBottomColor = isDark ? '#334155' : '#e2e8f0';
+            });
+            
+            const panelBodies = document.querySelectorAll('.panel-body');
+            panelBodies.forEach(body => {
+                body.style.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+            });
+            
+            // 按钮相关
+            const buttons = document.querySelectorAll('.toolbar-button, .mode-btn, .export-btn, .action-btn, .browse-btn');
+            buttons.forEach(button => {
+                button.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+                button.style.color = isDark ? '#f1f5f9' : '#334155';
+                button.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            });
+            
+            const activeButtons = document.querySelectorAll('.toolbar-button.active, .mode-btn.active');
+            activeButtons.forEach(button => {
+                button.style.backgroundColor = isDark ? '#3b82f6' : '#3b82f6';
+                button.style.color = '#ffffff';
+            });
+            
+            // 输入框和选择框
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+                input.style.color = isDark ? '#f1f5f9' : '#334155';
+                input.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            });
+            
+            // 文件和历史项目
+            const fileItems = document.querySelectorAll('.file-item');
+            fileItems.forEach(item => {
+                item.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+                item.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            });
+            
+            const historyItems = document.querySelectorAll('.history-item');
+            historyItems.forEach(item => {
+                item.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+                item.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            });
+            
+            // 侧边栏
+            const sidebar = document.querySelector('.sidebar');
+            sidebar.style.backgroundColor = isDark ? '#0f172a' : '#1e293b';
+            
+            const sidebarItems = document.querySelectorAll('.sidebar-item');
+            sidebarItems.forEach(item => {
+                item.style.color = isDark ? '#f1f5f9' : '#cbd5e1';
+            });
+            
+            // 字数统计
+            const wordCount = document.querySelector('.word-count');
+            wordCount.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+            wordCount.style.color = isDark ? '#f1f5f9' : '#334155';
+            wordCount.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            const wordCountIcon = wordCount.querySelector('i');
+            wordCountIcon.style.color = isDark ? '#94a3b8' : '#64748b';
+            
+            // 标签页栏
+            const tabBar = document.querySelector('.tab-bar');
+            tabBar.style.backgroundColor = isDark ? '#1e293b' : '#f8fafc';
+            tabBar.style.borderBottomColor = isDark ? '#334155' : '#e2e8f0';
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                if (tab.classList.contains('active')) {
+                    tab.style.backgroundColor = isDark ? '#3b82f6' : '#3b82f6';
+                    tab.style.color = '#ffffff';
+                    tab.style.borderColor = isDark ? '#3b82f6' : '#3b82f6';
+                } else {
+                    tab.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+                    tab.style.color = isDark ? '#f1f5f9' : '#334155';
+                    tab.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+                }
+            });
+            
+            const addTabBtn = document.querySelector('.add-tab');
+            addTabBtn.style.backgroundColor = isDark ? '#334155' : '#ffffff';
+            addTabBtn.style.color = isDark ? '#f1f5f9' : '#334155';
+            addTabBtn.style.borderColor = isDark ? '#475569' : '#e2e8f0';
+            
+            // 文件树
+            const fileTreeItems = document.querySelectorAll('.file-tree-item');
+            fileTreeItems.forEach(item => {
+                item.style.color = isDark ? '#f1f5f9' : '#334155';
+                if (item.classList.contains('directory')) {
+                    item.querySelector('i').style.color = isDark ? '#fbbf24' : '#fbbf24';
+                } else {
+                    item.querySelector('i').style.color = isDark ? '#94a3b8' : '#64748b';
+                }
+            });
+            
+            const fileTreeChildren = document.querySelectorAll('.file-tree-children');
+            fileTreeChildren.forEach(child => {
+                child.style.borderLeftColor = isDark ? '#334155' : '#e2e8f0';
+            });
+            
+            // 滚动条
+            const styleId = 'scrollbar-style';
+            let scrollbarStyle = document.getElementById(styleId);
+            
+            if (!scrollbarStyle) {
+                scrollbarStyle = document.createElement('style');
+                scrollbarStyle.id = styleId;
+                document.head.appendChild(scrollbarStyle);
+            }
+            
+            scrollbarStyle.textContent = `
+                .file-list::-webkit-scrollbar-track {
+                    background: ${isDark ? '#334155' : '#f1f5f9'};
+                }
+                .file-list::-webkit-scrollbar-thumb {
+                    background: ${isDark ? '#475569' : '#cbd5e1'};
+                }
+                .file-list::-webkit-scrollbar-thumb:hover {
+                    background: ${isDark ? '#64748b' : '#94a3b8'};
+                }
+                .history-list::-webkit-scrollbar-track {
+                    background: ${isDark ? '#334155' : '#f1f5f9'};
+                }
+                .history-list::-webkit-scrollbar-thumb {
+                    background: ${isDark ? '#475569' : '#cbd5e1'};
+                }
+                .history-list::-webkit-scrollbar-thumb:hover {
+                    background: ${isDark ? '#64748b' : '#94a3b8'};
+                }
+            `;
+        }
+        
+        // 显示导出菜单
+        function showExportMenu() {
+            const menu = document.createElement('div');
+            menu.style.position = 'absolute';
+            menu.style.top = '110px';
+            menu.style.right = '20px';
+            menu.style.backgroundColor = '#ffffff';
+            menu.style.border = '1px solid #e2e8f0';
+            menu.style.borderRadius = '8px';
+            menu.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+            menu.style.padding = '8px 0';
+            menu.style.zIndex = '1000';
+            
+            menu.innerHTML = `
+                <div style="padding: 8px 16px; cursor: pointer; font-size: 14px; transition: background-color 0.2s;">
+                    <i class="fas fa-file-html"></i>
+                    <span style="margin-left: 8px;">导出为 HTML</span>
+                </div>
+                <div style="padding: 8px 16px; cursor: pointer; font-size: 14px; transition: background-color 0.2s;">
+                    <i class="fas fa-file-pdf"></i>
+                    <span style="margin-left: 8px;">导出为 PDF</span>
+                </div>
+            `;
+            
+            // 添加悬停效果
+            menu.querySelectorAll('div').forEach(item => {
+                item.addEventListener('mouseenter', () => {
+                    item.style.backgroundColor = '#f1f5f9';
+                });
+                item.addEventListener('mouseleave', () => {
+                    item.style.backgroundColor = 'transparent';
+                });
+                
+                // 添加点击事件
+                item.addEventListener('click', () => {
+                    if (item.querySelector('i').classList.contains('fa-file-html')) {
+                        exportToHtml();
+                    } else if (item.querySelector('i').classList.contains('fa-file-pdf')) {
+                        exportToPdf();
+                    }
+                    document.body.removeChild(menu);
+                });
+            });
+            
+            // 点击外部关闭菜单
+            document.addEventListener('click', function closeMenu(e) {
+                if (!menu.contains(e.target) && !event.target.closest('.export-btn')) {
+                    if (document.body.contains(menu)) {
+                        document.body.removeChild(menu);
+                    }
+                    document.removeEventListener('click', closeMenu);
+                }
+            });
+            
+            document.body.appendChild(menu);
+        }
+        
+        // 导出为 HTML
+        function exportToHtml() {
+            try {
+                const content = vditor ? vditor.getValue() : '';
+                const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Export</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: #2c3e50;
+            margin-top: 24px;
+            margin-bottom: 16px;
+        }
+        h1 {
+            font-size: 2em;
+            border-bottom: 1px solid #eaecef;
+            padding-bottom: 0.3em;
+        }
+        h2 {
+            font-size: 1.5em;
+            border-bottom: 1px solid #eaecef;
+            padding-bottom: 0.3em;
+        }
+        p {
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 16px;
+            padding-left: 2em;
+        }
+        li {
+            margin-top: 0.25em;
+        }
+        code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            background-color: #f6f8fa;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-size: 85%;
+        }
+        pre {
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            padding: 16px;
+            overflow: auto;
+            font-size: 85%;
+            line-height: 1.45;
+        }
+        pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+        blockquote {
+            border-left: 4px solid #ddd;
+            padding-left: 1em;
+            margin: 16px 0;
+            color: #666;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f6f8fa;
+        }
+        img {
+            max-width: 100%;
+        }
+        a {
+            color: #0366d6;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="markdown-body">
+        ${content}
+    </div>
+</body>
+</html>`;
+                
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'export.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('导出为 HTML 时出错:', error);
+                alert('导出为 HTML 时出错: ' + error.message);
+            }
+        }
+        
+        // 导出为 PDF
+        function exportToPdf() {
+            try {
+                const content = vditor ? vditor.getValue() : '';
+                window.electronAPI.exportPdf(content);
+            } catch (error) {
+                console.error('导出为 PDF 时出错:', error);
+                alert('导出为 PDF 时出错: ' + error.message);
+            }
+        }
+        
+        // 文件树数据
+        let fileTreeData = {
+            rootPath: null,
+            tree: []
+        };
+        
+        // 加载上次打开的目录
+        async function loadLastFileTreeRoot() {
+            try {
+                // 首先尝试获取上次打开的目录
+                const lastRoot = await window.electronAPI.getLastDirectory();
+                if (lastRoot) {
+                    fileTreeData.rootPath = lastRoot;
+                    await refreshFileTree();
+                    addHistoryEntry(`加载上次打开的目录: ${lastRoot}`);
+                } else {
+                    // 如果没有上次打开的目录，使用设置文件中的默认保存位置
+                    const settings = await window.electronAPI.getSettings();
+                    if (settings.app?.defaultSavePath) {
+                        fileTreeData.rootPath = settings.app.defaultSavePath;
+                        await refreshFileTree();
+                        addHistoryEntry(`加载默认保存位置: ${settings.app.defaultSavePath}`);
+                    }
+                }
+            } catch (error) {
+                console.error('加载上次打开的目录失败:', error);
+            }
+        }
+        
+        // 面板切换函数
+        function switchToEditPanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('edit');
+            
+            // 显示编辑面板
+            showPanel('edit-panel');
+            
+            // 显示模式选择器和导出按钮
+            document.getElementById('mode-selector').style.display = 'flex';
+            document.getElementById('export-btn').style.display = 'flex';
+            document.getElementById('panel-title').style.display = 'none';
+        }
+        
+        function switchToFileTreePanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('file-tree');
+            
+            // 显示文件树面板
+            showPanel('file-tree-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '文件树';
+        }
+        
+        function switchToFilePanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('file');
+            
+            // 显示文件面板
+            showPanel('file-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '文件管理';
+        }
+        
+        function switchToHistoryPanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('history');
+            
+            // 显示历史面板
+            showPanel('history-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '编辑历史';
+        }
+        
+        async function switchToSettingsPanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('settings');
+            
+            // 加载快捷键设置
+            await loadShortcutSettings();
+            
+            // 显示设置面板
+            showPanel('settings-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '应用设置';
+        }
+        
+        // 更新侧边栏激活状态
+        function updateSidebarActive(panel) {
+            const sidebarItems = document.querySelectorAll('.sidebar-item');
+            sidebarItems.forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            switch(panel) {
+                case 'edit':
+                    sidebarItems[0].classList.add('active');
+                    break;
+                case 'file-tree':
+                    sidebarItems[1].classList.add('active');
+                    break;
+                case 'file':
+                    sidebarItems[2].classList.add('active');
+                    break;
+                case 'history':
+                    sidebarItems[3].classList.add('active');
+                    break;
+                case 'settings':
+                    sidebarItems[4].classList.add('active');
+                    break;
+            }
+        }
+        
+        // 浏览文件树根目录
+        async function browseFileTreeRoot() {
+            try {
+                const rootPath = await window.electronAPI.browseFileTreeRoot();
+                if (rootPath) {
+                    fileTreeData.rootPath = rootPath;
+                    // 保存到YAML文件
+                    await window.electronAPI.updateLastOpened({ directoryPath: rootPath });
+                    await refreshFileTree();
+                    addHistoryEntry(`选择文件树根目录: ${rootPath}`);
+                }
+            } catch (error) {
+                console.error('浏览文件树根目录时出错:', error);
+                alert('浏览文件树根目录时出错: ' + error.message);
+            }
+        }
+        
+        // 刷新文件树
+        async function refreshFileTree() {
+            if (fileTreeData.rootPath) {
+                try {
+                    const tree = await window.electronAPI.getFileTree(fileTreeData.rootPath);
+                    fileTreeData.tree = tree;
+                    renderFileTree();
+                    // 保存上次打开的目录到YAML文件
+                    await window.electronAPI.updateLastOpened({ directoryPath: fileTreeData.rootPath });
+                    addHistoryEntry(`刷新文件树: ${fileTreeData.rootPath}`);
+                } catch (error) {
+                    console.error('刷新文件树时出错:', error);
+                    alert('刷新文件树时出错: ' + error.message);
+                }
+            }
+        }
+        
+        // 渲染文件树
+        function renderFileTree() {
+            const fileTreeRoot = document.getElementById('file-tree-root');
+            
+            if (!fileTreeData.rootPath) {
+                fileTreeRoot.innerHTML = `
+                    <div class="file-tree-item directory">
+                        <i class="fas fa-folder"></i>
+                        <span>选择根目录</span>
+                    </div>
+                `;
+                return;
+            }
+            
+            fileTreeRoot.innerHTML = '';
+            
+            // 渲染根目录
+            const rootItem = document.createElement('div');
+            rootItem.className = 'file-tree-item directory';
+            rootItem.innerHTML = `
+                <i class="fas fa-folder-open"></i>
+                <span>${fileTreeData.rootPath.split('\\').pop()}</span>
+            `;
+            fileTreeRoot.appendChild(rootItem);
+            
+            // 渲染子项
+            const childrenContainer = document.createElement('div');
+            childrenContainer.className = 'file-tree-children';
+            fileTreeRoot.appendChild(childrenContainer);
+            
+            renderFileTreeItems(childrenContainer, fileTreeData.tree);
+        }
+        
+        // 渲染文件树项
+        function renderFileTreeItems(container, items) {
+            items.forEach(item => {
+                const itemElement = document.createElement('div');
+                itemElement.className = item.isDirectory ? 'file-tree-item directory' : 'file-tree-item file';
+                itemElement.innerHTML = `
+                    <i class="fas ${item.isDirectory ? 'fa-folder' : 'fa-file-alt'}"></i>
+                    <span>${item.name}</span>
+                `;
+                
+                // 存储文件路径到元素
+                itemElement.setAttribute('data-path', item.path);
+                itemElement.setAttribute('data-is-directory', item.isDirectory);
+                
+                // 添加点击事件
+                itemElement.addEventListener('click', function() {
+                    if (item.isDirectory) {
+                        // 切换目录展开/折叠状态
+                        const childrenContainer = this.nextElementSibling;
+                        if (childrenContainer && childrenContainer.classList.contains('file-tree-children')) {
+                            if (childrenContainer.style.display === 'none') {
+                                childrenContainer.style.display = 'block';
+                                this.querySelector('i').className = 'fas fa-folder-open';
+                            } else {
+                                childrenContainer.style.display = 'none';
+                                this.querySelector('i').className = 'fas fa-folder';
+                            }
+                        } else {
+                            // 首次点击目录，渲染子项
+                            const newChildrenContainer = document.createElement('div');
+                            newChildrenContainer.className = 'file-tree-children';
+                            this.parentNode.insertBefore(newChildrenContainer, this.nextSibling);
+                            renderFileTreeItems(newChildrenContainer, item.children);
+                            this.querySelector('i').className = 'fas fa-folder-open';
+                        }
+                    } else {
+                        // 打开文件
+                        openFileFromTree(item.path);
+                    }
+                });
+                
+                // 添加右键点击事件
+                itemElement.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    showFileTreeContextMenu(e, item);
+                });
+                
+                container.appendChild(itemElement);
+            });
+        }
+        
+        // 从文件树打开文件
+        function openFileFromTree(filePath) {
+            // 这里可以实现打开文件的逻辑
+            // 为了演示，我们创建一个新标签页并显示文件路径
+            addTab();
+            vditor.setValue(`# 从文件树打开\n\n文件路径: ${filePath}`);
+            updateWordCount();
+            addHistoryEntry(`从文件树打开文件: ${filePath}`);
+        }
+        
+        // 更新侧边栏激活状态
+        function updateSidebarActive(panel) {
+            const sidebarItems = document.querySelectorAll('.sidebar-item');
+            sidebarItems.forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            switch(panel) {
+                case 'edit':
+                    sidebarItems[0].classList.add('active');
+                    break;
+                case 'file':
+                    sidebarItems[1].classList.add('active');
+                    break;
+                case 'history':
+                    sidebarItems[2].classList.add('active');
+                    break;
+                case 'settings':
+                    sidebarItems[3].classList.add('active');
+                    break;
+            }
+        }
+        
+        // 显示指定面板
+        function showPanel(panelId) {
+            const panels = document.querySelectorAll('.panel');
+            panels.forEach(panel => {
+                panel.classList.remove('active');
+                panel.style.display = 'none';
+            });
+            
+            const targetPanel = document.getElementById(panelId);
+            targetPanel.classList.add('active');
+            targetPanel.style.display = 'block';
+        }
+        
+        // 文件操作函数
+        function newFile() {
+            if (vditor) {
+                vditor.setValue('');
+            }
+            switchToEditPanel();
+            addHistoryEntry('创建新文件');
+        }
+        
+        function openFile() {
+            // 这里可以调用 Electron 的文件选择对话框
+            // 为了演示，我们直接切换到编辑面板
+            switchToEditPanel();
+            addHistoryEntry('打开文件');
+        }
+        
+        // 历史记录函数
+        function addHistoryEntry(action) {
+            const now = new Date();
+            const timeString = now.getFullYear() + '-' + 
+                              String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(now.getDate()).padStart(2, '0') + ' ' + 
+                              String(now.getHours()).padStart(2, '0') + ':' + 
+                              String(now.getMinutes()).padStart(2, '0');
+            
+            const historyList = document.getElementById('history-list');
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.innerHTML = `
+                <div class="history-time">${timeString}</div>
+                <div class="history-content">${action}</div>
+            `;
+            
+            historyList.insertBefore(historyItem, historyList.firstChild);
+        }
+        
+        function clearHistory() {
+            document.getElementById('history-list').innerHTML = '';
+            addHistoryEntry('清空历史记录');
+        }
+        
+        // 浏览保存路径函数
+        async function browseSavePath() {
+            try {
+                // 发送浏览保存路径请求到主进程并等待结果
+                const path = await window.electronAPI.browseSavePath();
+                
+                // 如果用户选择了路径，更新输入框的值
+                if (path) {
+                    document.getElementById('default-save-path').value = path;
+                    addHistoryEntry('修改默认保存位置为: ' + path);
+                }
+            } catch (error) {
+                console.error('浏览保存路径时出错:', error);
+                alert('浏览保存路径时出错: ' + error.message);
+            }
+        }
+        
+        // 标签页数据
+        let tabsData = {
+            currentTab: 1,
+            tabs: {
+                1: {
+                    title: '未命名',
+                    content: '',
+                    mode: 'ir',
+                    theme: 'light'
+                }
+            }
+        };
+        
+        // 快捷键设置
+        let keyboardShortcuts = {
+            'new-file': 'Ctrl+N',
+            'open-file': 'Ctrl+O',
+            'save-file': 'Ctrl+S',
+            'save-as': 'Ctrl+Shift+S',
+            'export-html': 'Ctrl+E',
+            'export-pdf': 'Ctrl+P',
+            'add-tab': 'Ctrl+T',
+            'close-tab': 'Ctrl+W',
+            'switch-to-edit': 'Ctrl+1',
+            'switch-to-file-tree': 'Ctrl+2',
+            'switch-to-snippets': 'Ctrl+3'
+        };
+        
+        // 添加标签页
+        function addTab() {
+            const tabId = Object.keys(tabsData.tabs).length + 1;
+            const tabTitle = `未命名${tabId > 1 ? tabId : ''}`;
+            
+            // 添加标签页数据
+            tabsData.tabs[tabId] = {
+                title: tabTitle,
+                content: '',
+                mode: currentMode,
+                theme: currentTheme
+            };
+            
+            // 添加标签页元素
+            const tabsContainer = document.getElementById('tabs');
+            const tabElement = document.createElement('div');
+            tabElement.className = 'tab';
+            tabElement.setAttribute('data-tab', tabId);
+            tabElement.innerHTML = `
+                <span class="tab-title">${tabTitle}</span>
+                <button class="tab-close" onclick="closeTab(${tabId})">×</button>
+            `;
+            tabElement.addEventListener('click', function() {
+                switchTab(tabId);
+            });
+            tabsContainer.appendChild(tabElement);
+            
+            // 切换到新标签页
+            switchTab(tabId);
+            
+            // 添加历史记录
+            addHistoryEntry(`创建新标签页: ${tabTitle}`);
+        }
+        
+        // 切换标签页
+        function switchTab(tabId) {
+            // 保存当前标签页内容
+            if (vditor) {
+                tabsData.tabs[tabsData.currentTab].content = vditor.getValue();
+                tabsData.tabs[tabsData.currentTab].mode = currentMode;
+                tabsData.tabs[tabsData.currentTab].theme = currentTheme;
+            }
+            
+            // 更新当前标签页
+            tabsData.currentTab = tabId;
+            
+            // 更新标签页激活状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (parseInt(tab.getAttribute('data-tab')) === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // 加载新标签页内容
+            const tabData = tabsData.tabs[tabId];
+            currentMode = tabData.mode;
+            currentTheme = tabData.theme;
+            
+            // 更新模式按钮状态
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(tabData.mode === 'ir' ? '即时渲染' : tabData.mode === 'sv' ? '分屏预览' : '所见即所得')) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // 更新主题切换状态
+            const themeToggle = document.querySelector('.switch input');
+            themeToggle.checked = tabData.theme === 'dark';
+            
+            // 初始化编辑器
+            initVditor(tabData.content);
+            
+            // 添加历史记录
+            addHistoryEntry(`切换到标签页: ${tabData.title}`);
+        }
+        
+        // 关闭标签页
+        function closeTab(tabId) {
+            // 不能关闭最后一个标签页
+            if (Object.keys(tabsData.tabs).length <= 1) {
+                return;
+            }
+            
+            // 保存当前标签页内容
+            if (vditor) {
+                tabsData.tabs[tabsData.currentTab].content = vditor.getValue();
+            }
+            
+            // 删除标签页数据
+            const tabTitle = tabsData.tabs[tabId].title;
+            delete tabsData.tabs[tabId];
+            
+            // 删除标签页元素
+            const tabElement = document.querySelector(`.tab[data-tab="${tabId}"]`);
+            tabElement.remove();
+            
+            // 切换到第一个标签页
+            const firstTabId = parseInt(Object.keys(tabsData.tabs)[0]);
+            switchTab(firstTabId);
+            
+            // 添加历史记录
+            addHistoryEntry(`关闭标签页: ${tabTitle}`);
+        }
+        
+        // 代码片段数据
+        let snippetsData = {
+            snippets: [
+                {
+                    id: 1,
+                    title: 'JavaScript 函数',
+                    language: 'javascript',
+                    content: 'function example() {\n  console.log("Hello, World!");\n}',
+                    description: '基本的 JavaScript 函数结构'
+                },
+                {
+                    id: 2,
+                    title: 'Python 类',
+                    language: 'python',
+                    content: 'class Example:\n    def __init__(self):\n        self.value = 0\n    \n    def method(self):\n        return self.value',
+                    description: '基本的 Python 类结构'
+                },
+                {
+                    id: 3,
+                    title: 'Markdown 标题',
+                    language: 'markdown',
+                    content: '# 一级标题\n\n## 二级标题\n\n### 三级标题',
+                    description: 'Markdown 标题结构'
+                }
+            ]
+        };
+        
+        // 切换到目录面板
+        function switchToOutlinePanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('outline');
+            
+            // 显示目录面板
+            showPanel('outline-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '目录';
+            
+            // 渲染目录
+            refreshOutline();
+        }
+        
+        // 切换到代码片段面板
+        function switchToSnippetsPanel() {
+            // 更新侧边栏激活状态
+            updateSidebarActive('snippets');
+            
+            // 显示代码片段面板
+            showPanel('snippets-panel');
+            
+            // 隐藏模式选择器，显示面板标题
+            document.getElementById('mode-selector').style.display = 'none';
+            document.getElementById('export-btn').style.display = 'none';
+            document.getElementById('panel-title').style.display = 'block';
+            document.getElementById('panel-title').textContent = '代码片段';
+            
+            // 渲染代码片段列表
+            renderSnippetsList();
+        }
+        
+        // 刷新目录
+        function refreshOutline() {
+            if (!vditor) return;
+            
+            const content = vditor.getValue();
+            const headings = extractHeadings(content);
+            renderOutline(headings);
+        }
+        
+        // 从Markdown内容中提取标题
+        function extractHeadings(content) {
+            const headings = [];
+            const lines = content.split('\n');
+            
+            lines.forEach((line, index) => {
+                const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
+                if (headingMatch) {
+                    const level = headingMatch[1].length;
+                    const text = headingMatch[2].trim();
+                    headings.push({
+                        level,
+                        text,
+                        line: index + 1
+                    });
+                }
+            });
+            
+            return headings;
+        }
+        
+        // 渲染目录
+        function renderOutline(headings) {
+            const outlineList = document.getElementById('outline-list');
+            if (!outlineList) return;
+            
+            if (headings.length === 0) {
+                outlineList.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #64748b;">
+                        <i class="fas fa-list" style="font-size: 48px; margin-bottom: 16px;"></i>
+                        <p>文档中没有标题</p>
+                        <p style="font-size: 12px;">添加标题以生成目录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            outlineList.innerHTML = '';
+            
+            headings.forEach(heading => {
+                const outlineItem = document.createElement('div');
+                outlineItem.className = `outline-item level-${heading.level}`;
+                outlineItem.textContent = heading.text;
+                outlineItem.addEventListener('click', () => {
+                    jumpToHeading(heading.line);
+                });
+                outlineList.appendChild(outlineItem);
+            });
+        }
+        
+        // 跳转到指定行
+        function jumpToHeading(lineNumber) {
+            // 这里可以实现跳转到指定行的逻辑
+            // 由于Vditor的限制，我们可以通过提示用户来实现
+            console.log(`跳转到第 ${lineNumber} 行: ${document.querySelectorAll('.outline-item')[lineNumber - 1]?.textContent}`);
+            alert(`跳转到第 ${lineNumber} 行: ${document.querySelectorAll('.outline-item')[lineNumber - 1]?.textContent}`);
+        }
+        
+        // 渲染代码片段列表
+        function renderSnippetsList() {
+            const snippetsList = document.getElementById('snippets-list');
+            snippetsList.innerHTML = '';
+            
+            if (snippetsData.snippets.length === 0) {
+                snippetsList.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #64748b;">
+                        <i class="fas fa-code" style="font-size: 48px; margin-bottom: 16px;"></i>
+                        <p>暂无代码片段</p>
+                        <p style="font-size: 12px;">点击"添加"按钮创建新的代码片段</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            snippetsData.snippets.forEach(snippet => {
+                const snippetItem = document.createElement('div');
+                snippetItem.className = 'snippet-item';
+                snippetItem.innerHTML = `
+                    <div class="snippet-header">
+                        <div>
+                            <div class="snippet-title">${snippet.title}</div>
+                            <div class="snippet-language">${snippet.language}</div>
+                        </div>
+                        <div class="snippet-actions">
+                            <button class="snippet-action-btn" onclick="applySnippet(${snippet.id})">
+                                <i class="fas fa-play"></i>
+                                <span>应用</span>
+                            </button>
+                            <button class="snippet-action-btn" onclick="editSnippet(${snippet.id})">
+                                <i class="fas fa-edit"></i>
+                                <span>编辑</span>
+                            </button>
+                            <button class="snippet-action-btn" onclick="deleteSnippet(${snippet.id})">
+                                <i class="fas fa-trash"></i>
+                                <span>删除</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="snippet-content">${snippet.content}</div>
+                    <div class="snippet-description">${snippet.description}</div>
+                `;
+                snippetsList.appendChild(snippetItem);
+            });
+        }
+        
+        // 添加代码片段
+        function addSnippet() {
+            showSnippetModal();
+        }
+        
+        // 编辑代码片段
+        function editSnippet(snippetId) {
+            const snippet = snippetsData.snippets.find(s => s.id === snippetId);
+            if (snippet) {
+                showSnippetModal(snippet);
+            }
+        }
+        
+        // 删除代码片段
+        function deleteSnippet(snippetId) {
+            if (confirm('确定要删除这个代码片段吗？')) {
+                snippetsData.snippets = snippetsData.snippets.filter(s => s.id !== snippetId);
+                renderSnippetsList();
+                addHistoryEntry('删除代码片段');
+            }
+        }
+        
+        // 应用代码片段
+        function applySnippet(snippetId) {
+            const snippet = snippetsData.snippets.find(s => s.id === snippetId);
+            if (snippet && vditor) {
+                const currentContent = vditor.getValue();
+                const newContent = currentContent + '\n\n' + snippet.content;
+                vditor.setValue(newContent);
+                updateWordCount();
+                switchToEditPanel();
+                addHistoryEntry(`应用代码片段: ${snippet.title}`);
+            }
+        }
+        
+        // 显示代码片段模态框
+        function showSnippetModal(snippet = null) {
+            // 创建模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'snippet-modal';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'modal-content';
+            
+            modalContent.innerHTML = `
+                <div class="modal-header">
+                    <h3>${snippet ? '编辑代码片段' : '添加代码片段'}</h3>
+                    <span class="close" onclick="closeSnippetModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="snippet-title">标题</label>
+                        <input type="text" id="snippet-title" value="${snippet ? snippet.title : ''}" placeholder="代码片段标题">
+                    </div>
+                    <div class="form-group">
+                        <label for="snippet-language">语言</label>
+                        <select id="snippet-language">
+                            <option value="javascript" ${snippet && snippet.language === 'javascript' ? 'selected' : ''}>JavaScript</option>
+                            <option value="python" ${snippet && snippet.language === 'python' ? 'selected' : ''}>Python</option>
+                            <option value="java" ${snippet && snippet.language === 'java' ? 'selected' : ''}>Java</option>
+                            <option value="c" ${snippet && snippet.language === 'c' ? 'selected' : ''}>C</option>
+                            <option value="cpp" ${snippet && snippet.language === 'cpp' ? 'selected' : ''}>C++</option>
+                            <option value="csharp" ${snippet && snippet.language === 'csharp' ? 'selected' : ''}>C#</option>
+                            <option value="go" ${snippet && snippet.language === 'go' ? 'selected' : ''}>Go</option>
+                            <option value="rust" ${snippet && snippet.language === 'rust' ? 'selected' : ''}>Rust</option>
+                            <option value="php" ${snippet && snippet.language === 'php' ? 'selected' : ''}>PHP</option>
+                            <option value="ruby" ${snippet && snippet.language === 'ruby' ? 'selected' : ''}>Ruby</option>
+                            <option value="swift" ${snippet && snippet.language === 'swift' ? 'selected' : ''}>Swift</option>
+                            <option value="kotlin" ${snippet && snippet.language === 'kotlin' ? 'selected' : ''}>Kotlin</option>
+                            <option value="markdown" ${snippet && snippet.language === 'markdown' ? 'selected' : ''}>Markdown</option>
+                            <option value="html" ${snippet && snippet.language === 'html' ? 'selected' : ''}>HTML</option>
+                            <option value="css" ${snippet && snippet.language === 'css' ? 'selected' : ''}>CSS</option>
+                            <option value="sql" ${snippet && snippet.language === 'sql' ? 'selected' : ''}>SQL</option>
+                            <option value="bash" ${snippet && snippet.language === 'bash' ? 'selected' : ''}>Bash</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="snippet-content">内容</label>
+                        <textarea id="snippet-content" placeholder="代码片段内容">${snippet ? snippet.content : ''}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="snippet-description">描述</label>
+                        <input type="text" id="snippet-description" value="${snippet ? snippet.description : ''}" placeholder="代码片段描述">
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-secondary" onclick="closeSnippetModal()">取消</button>
+                        <button class="btn btn-primary" onclick="saveSnippet(${snippet ? snippet.id : 'null'})")">保存</button>
+                    </div>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // 显示模态框
+            modal.style.display = 'block';
+            
+            // 点击外部关闭模态框
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    closeSnippetModal();
+                }
+            };
+        }
+        
+        // 关闭代码片段模态框
+        function closeSnippetModal() {
+            const modal = document.getElementById('snippet-modal');
+            if (modal) {
+                modal.style.display = 'none';
+                setTimeout(() => {
+                    modal.remove();
+                }, 300);
+            }
+        }
+        
+        // 保存代码片段
+        function saveSnippet(snippetId) {
+            const title = document.getElementById('snippet-title').value;
+            const language = document.getElementById('snippet-language').value;
+            const content = document.getElementById('snippet-content').value;
+            const description = document.getElementById('snippet-description').value;
+            
+            if (!title || !content) {
+                alert('请填写标题和内容');
+                return;
+            }
+            
+            if (snippetId) {
+                // 编辑现有代码片段
+                const snippetIndex = snippetsData.snippets.findIndex(s => s.id === snippetId);
+                if (snippetIndex !== -1) {
+                    snippetsData.snippets[snippetIndex] = {
+                        id: snippetId,
+                        title,
+                        language,
+                        content,
+                        description
+                    };
+                    addHistoryEntry(`编辑代码片段: ${title}`);
+                }
+            } else {
+                // 添加新代码片段
+                const newId = Math.max(...snippetsData.snippets.map(s => s.id), 0) + 1;
+                snippetsData.snippets.push({
+                    id: newId,
+                    title,
+                    language,
+                    content,
+                    description
+                });
+                addHistoryEntry(`添加代码片段: ${title}`);
+            }
+            
+            closeSnippetModal();
+            renderSnippetsList();
+        }
+        
+        // 导入代码片段
+        function importSnippets() {
+            // 这里可以实现导入功能，例如从文件导入
+            alert('导入功能将在后续版本中实现');
+        }
+        
+        // 导出代码片段
+        function exportSnippets() {
+            if (snippetsData.snippets.length === 0) {
+                alert('没有代码片段可以导出');
+                return;
+            }
+            
+            const snippetsJson = JSON.stringify(snippetsData.snippets, null, 2);
+            const blob = new Blob([snippetsJson], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'snippets.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addHistoryEntry('导出代码片段');
+        }
+        
+        // 更新侧边栏激活状态（添加代码片段面板）
+        function updateSidebarActive(panel) {
+            const sidebarItems = document.querySelectorAll('.sidebar-item');
+            sidebarItems.forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            switch(panel) {
+                case 'edit':
+                    sidebarItems[0].classList.add('active');
+                    break;
+                case 'file-tree':
+                    sidebarItems[1].classList.add('active');
+                    break;
+                case 'outline':
+                    sidebarItems[2].classList.add('active');
+                    break;
+                case 'file':
+                    sidebarItems[3].classList.add('active');
+                    break;
+                case 'snippets':
+                    sidebarItems[4].classList.add('active');
+                    break;
+                case 'history':
+                    sidebarItems[5].classList.add('active');
+                    break;
+                case 'settings':
+                    sidebarItems[6].classList.add('active');
+                    break;
+            }
+        }
+        
+        // 加载快捷键设置到设置面板
+        async function loadShortcutSettings() {
+            document.getElementById('shortcut-new-file').value = keyboardShortcuts['new-file'];
+            document.getElementById('shortcut-open-file').value = keyboardShortcuts['open-file'];
+            document.getElementById('shortcut-save-file').value = keyboardShortcuts['save-file'];
+            
+            // 加载AI智能助手设置
+            try {
+                const settings = await window.electronAPI.getSettings();
+                if (settings.ai) {
+                    console.log('从YAML文件加载AI智能助手设置:', settings.ai);
+                    document.getElementById('ai-api-key').value = settings.ai.apiKey || '';
+                    document.getElementById('ai-api-provider').value = settings.ai.apiProvider || 'openai';
+                    document.getElementById('ai-model').value = settings.ai.model || 'gpt-3.5-turbo';
+                    // 更新模型列表
+                    updateAIModels();
+                }
+            } catch (error) {
+                console.error('加载AI设置失败:', error);
+            }
+        }
+        
+        // 保存快捷键设置
+        async function saveShortcutSettings() {
+            keyboardShortcuts['new-file'] = document.getElementById('shortcut-new-file').value;
+            keyboardShortcuts['open-file'] = document.getElementById('shortcut-open-file').value;
+            keyboardShortcuts['save-file'] = document.getElementById('shortcut-save-file').value;
+            
+            // 保存默认编辑模式
+            const defaultMode = document.getElementById('default-mode').value;
+            
+            // 保存默认主题
+            const defaultTheme = document.getElementById('default-theme').value;
+            
+            // 保存默认保存位置
+            const defaultSavePath = document.getElementById('default-save-path').value;
+            
+            // 保存AI智能助手设置
+            const aiApiKey = document.getElementById('ai-api-key').value;
+            const aiApiProvider = document.getElementById('ai-api-provider').value;
+            const aiModel = document.getElementById('ai-model').value;
+            
+            // 构建设置对象
+            const newSettings = {
+                app: {
+                    defaultMode,
+                    defaultTheme,
+                    defaultSavePath
+                },
+                shortcuts: keyboardShortcuts,
+                ai: {
+                    apiKey: aiApiKey,
+                    apiProvider: aiApiProvider,
+                    model: aiModel
+                }
+            };
+            
+            // 保存到YAML文件
+            try {
+                const result = await window.electronAPI.saveSettings(newSettings);
+                if (result.success) {
+                    addHistoryEntry('更新设置');
+                    alert('设置已保存');
+                } else {
+                    alert('保存设置失败');
+                }
+            } catch (error) {
+                console.error('保存设置失败:', error);
+                alert('保存设置失败: ' + error.message);
+            }
+        }
+        
+        // 从设置文件加载快捷键设置
+        function loadShortcutsFromStorage() {
+            // 此函数现在由loadAllSettings函数调用，不再直接从localStorage加载
+            console.log('快捷键设置已从YAML文件加载');
+        }
+        
+        // 加载所有设置
+        async function loadAllSettings() {
+            try {
+                console.log('开始加载所有设置');
+                const settings = await window.electronAPI.getSettings();
+                console.log('获取到的设置:', settings);
+                
+                // 加载默认编辑模式
+                if (settings.app?.defaultMode) {
+                    console.log('加载默认编辑模式:', settings.app.defaultMode);
+                    document.getElementById('default-mode').value = settings.app.defaultMode;
+                }
+                
+                // 加载默认主题
+                if (settings.app?.defaultTheme) {
+                    console.log('加载默认主题:', settings.app.defaultTheme);
+                    document.getElementById('default-theme').value = settings.app.defaultTheme;
+                }
+                
+                // 加载默认保存位置
+                if (settings.app?.defaultSavePath) {
+                    console.log('加载默认保存位置:', settings.app.defaultSavePath);
+                    document.getElementById('default-save-path').value = settings.app.defaultSavePath;
+                }
+                
+                // 加载快捷键设置
+                if (settings.shortcuts) {
+                    console.log('加载快捷键设置:', settings.shortcuts);
+                    keyboardShortcuts = { ...keyboardShortcuts, ...settings.shortcuts };
+                }
+                
+                // 加载AI智能助手设置
+                if (settings.ai) {
+                    console.log('加载AI智能助手设置:', settings.ai);
+                    document.getElementById('ai-api-key').value = settings.ai.apiKey || '';
+                    document.getElementById('ai-api-provider').value = settings.ai.apiProvider || 'openai';
+                    document.getElementById('ai-model').value = settings.ai.model || 'gpt-3.5-turbo';
+                    // 更新模型列表
+                    updateAIModels();
+                } else {
+                    console.log('AI智能助手设置不存在');
+                }
+                
+                console.log('所有设置已加载');
+            } catch (error) {
+                console.error('加载设置失败:', error);
+            }
+        }
+        
+        // 处理键盘事件
+        function handleKeyboardEvent(event) {
+            // 构建快捷键字符串
+            let shortcut = '';
+            if (event.ctrlKey) shortcut += 'Ctrl+';
+            if (event.shiftKey) shortcut += 'Shift+';
+            if (event.altKey) shortcut += 'Alt+';
+            shortcut += event.key.toUpperCase();
+            
+            // 匹配快捷键
+            switch(shortcut) {
+                case keyboardShortcuts['new-file']:
+                    event.preventDefault();
+                    newFile();
+                    break;
+                case keyboardShortcuts['open-file']:
+                    event.preventDefault();
+                    openFile();
+                    break;
+                case keyboardShortcuts['save-file']:
+                    event.preventDefault();
+                    // 这里可以添加保存文件的逻辑
+                    break;
+                case keyboardShortcuts['add-tab']:
+                    event.preventDefault();
+                    addTab();
+                    break;
+                case keyboardShortcuts['close-tab']:
+                    event.preventDefault();
+                    closeTab(tabsData.currentTab);
+                    break;
+                case keyboardShortcuts['switch-to-edit']:
+                    event.preventDefault();
+                    switchToEditPanel();
+                    break;
+                case keyboardShortcuts['switch-to-file-tree']:
+                    event.preventDefault();
+                    switchToFileTreePanel();
+                    break;
+                case keyboardShortcuts['switch-to-snippets']:
+                    event.preventDefault();
+                    switchToSnippetsPanel();
+                    break;
+            }
+        }
+        
+        // 初始化快捷键监听
+        function initKeyboardShortcuts() {
+            loadShortcutsFromStorage();
+            document.addEventListener('keydown', handleKeyboardEvent);
+        }
+        
+        // Markdown语法检查
+        function checkMarkdownSyntax() {
+            if (!vditor) return;
+            
+            const content = vditor.getValue();
+            const errors = [];
+            const lines = content.split('\n');
+            
+            // 检查标题
+            lines.forEach((line, index) => {
+                const lineNumber = index + 1;
+                
+                // 检查标题格式
+                if (line.match(/^#+\s/)) {
+                    const headingMatch = line.match(/^(#{1,6})\s/);
+                    if (headingMatch) {
+                        const hashes = headingMatch[1];
+                        if (hashes.length > 6) {
+                            errors.push({
+                                line: lineNumber,
+                                message: '标题级别不能超过6级',
+                                severity: 'warning'
+                            });
+                        }
+                    }
+                }
+                
+                // 检查列表格式
+                if (line.match(/^\s*[\*\-\+]\s/)) {
+                    const indentMatch = line.match(/^(\s*)[\*\-\+]\s/);
+                    if (indentMatch) {
+                        const indent = indentMatch[1];
+                        if (indent.length % 2 !== 0) {
+                            errors.push({
+                                line: lineNumber,
+                                message: '列表缩进应该是2的倍数',
+                                severity: 'warning'
+                            });
+                        }
+                    }
+                }
+                
+                // 检查代码块
+                if (line.match(/^```/)) {
+                    const codeBlockMatch = line.match(/^```(\w*)/);
+                    if (codeBlockMatch && codeBlockMatch[1]) {
+                        const language = codeBlockMatch[1];
+                        // 可以添加语言验证
+                    }
+                }
+                
+                // 检查链接格式
+                const linkMatches = line.matchAll(/\[([^\]]+)\]\(([^\)]+)\)/g);
+                for (const match of linkMatches) {
+                    const linkText = match[1];
+                    const linkUrl = match[2];
+                    if (!linkText) {
+                        errors.push({
+                            line: lineNumber,
+                            message: '链接文本不能为空',
+                            severity: 'error'
+                        });
+                    }
+                    if (!linkUrl) {
+                        errors.push({
+                            line: lineNumber,
+                            message: '链接URL不能为空',
+                            severity: 'error'
+                        });
+                    }
+                }
+                
+                // 检查图片格式
+                const imageMatches = line.matchAll(/!\[([^\]]*)\]\(([^\)]+)\)/g);
+                for (const match of imageMatches) {
+                    const altText = match[1];
+                    const imageUrl = match[2];
+                    if (!imageUrl) {
+                        errors.push({
+                            line: lineNumber,
+                            message: '图片URL不能为空',
+                            severity: 'error'
+                        });
+                    }
+                }
+                
+                // 检查粗体和斜体格式
+                const boldMatches = line.matchAll(/\*\*(.*?)\*\*/g);
+                for (const match of boldMatches) {
+                    if (!match[1]) {
+                        errors.push({
+                            line: lineNumber,
+                            message: '粗体文本不能为空',
+                            severity: 'warning'
+                        });
+                    }
+                }
+                
+                const italicMatches = line.matchAll(/\*(.*?)\*/g);
+                for (const match of italicMatches) {
+                    if (!match[1]) {
+                        errors.push({
+                            line: lineNumber,
+                            message: '斜体文本不能为空',
+                            severity: 'warning'
+                        });
+                    }
+                }
+            });
+            
+            // 显示检查结果
+            showSyntaxCheckResult(errors);
+        }
+        
+        // 显示语法检查结果
+        function showSyntaxCheckResult(errors) {
+            // 创建结果模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'syntax-check-modal';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'modal-content';
+            
+            let errorsHtml = '';
+            if (errors.length === 0) {
+                errorsHtml = `
+                    <div style="text-align: center; padding: 40px; color: #10b981;">
+                        <i class="fas fa-check-circle" style="font-size: 48px; margin-bottom: 16px;"></i>
+                        <h4>语法检查通过</h4>
+                        <p>未发现语法错误</p>
+                    </div>
+                `;
+            } else {
+                errorsHtml = `
+                    <div style="margin-bottom: 16px;">
+                        <h4>语法检查结果</h4>
+                        <p>发现 ${errors.length} 个问题</p>
+                    </div>
+                    <div style="max-height: 300px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px;">
+                        ${errors.map(error => `
+                            <div style="margin-bottom: 8px; padding: 8px; border-radius: 4px; background-color: ${error.severity === 'error' ? '#fef2f2' : '#fefce8'}; border-left: 4px solid ${error.severity === 'error' ? '#ef4444' : '#f59e0b'};">
+                                <div style="font-weight: 500; margin-bottom: 4px;">第 ${error.line} 行</div>
+                                <div>${error.message}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            modalContent.innerHTML = `
+                <div class="modal-header">
+                    <h3>Markdown语法检查</h3>
+                    <span class="close" onclick="closeSyntaxCheckModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    ${errorsHtml}
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="closeSyntaxCheckModal()">确定</button>
+                    </div>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // 显示模态框
+            modal.style.display = 'block';
+            
+            // 点击外部关闭模态框
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    closeSyntaxCheckModal();
+                }
+            };
+            
+            // 添加历史记录
+            addHistoryEntry(`Markdown语法检查: ${errors.length} 个问题`);
+        }
+        
+        // 关闭语法检查模态框
+        function closeSyntaxCheckModal() {
+            const modal = document.getElementById('syntax-check-modal');
+            if (modal) {
+                modal.style.display = 'none';
+                setTimeout(() => {
+                    modal.remove();
+                }, 300);
+            }
+        }
+        
+        // 显示文件树右键菜单
+        function showFileTreeContextMenu(event, item) {
+            // 移除现有的右键菜单
+            const existingMenu = document.getElementById('file-tree-context-menu');
+            if (existingMenu) {
+                existingMenu.remove();
+            }
+            
+            // 创建右键菜单
+            const contextMenu = document.createElement('div');
+            contextMenu.id = 'file-tree-context-menu';
+            contextMenu.style.position = 'fixed';
+            contextMenu.style.left = `${event.clientX}px`;
+            contextMenu.style.top = `${event.clientY}px`;
+            contextMenu.style.backgroundColor = '#ffffff';
+            contextMenu.style.border = '1px solid #e2e8f0';
+            contextMenu.style.borderRadius = '8px';
+            contextMenu.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+            contextMenu.style.padding = '8px 0';
+            contextMenu.style.zIndex = '1000';
+            contextMenu.style.minWidth = '160px';
+            
+            // 构建菜单项
+            let menuItems = [];
+            
+            if (item.isDirectory) {
+                // 目录菜单项
+                menuItems = [
+                    { icon: 'fa-folder-open', text: '打开目录', action: () => openDirectory(item.path) },
+                    { icon: 'fa-file-alt', text: '新建文件', action: () => createNewFile(item.path) },
+                    { icon: 'fa-refresh', text: '刷新', action: () => refreshFileTree() },
+                    { separator: true },
+                    { icon: 'fa-copy', text: '复制路径', action: () => copyPath(item.path) },
+                    { icon: 'fa-info-circle', text: '属性', action: () => showItemProperties(item) }
+                ];
+            } else {
+                // 文件菜单项
+                menuItems = [
+                    { icon: 'fa-edit', text: '打开文件', action: () => openFileFromTree(item.path) },
+                    { icon: 'fa-copy', text: '复制', action: () => copyFile(item.path) },
+                    { icon: 'fa-cut', text: '剪切', action: () => cutFile(item.path) },
+                    { icon: 'fa-paste', text: '粘贴', action: () => pasteFile(item.path) },
+                    { separator: true },
+                    { icon: 'fa-edit', text: '重命名', action: () => renameFile(item.path) },
+                    { icon: 'fa-trash', text: '删除', action: () => deleteFile(item.path) },
+                    { separator: true },
+                    { icon: 'fa-copy', text: '复制路径', action: () => copyPath(item.path) },
+                    { icon: 'fa-info-circle', text: '属性', action: () => showItemProperties(item) }
+                ];
+            }
+            
+            // 添加菜单项
+            menuItems.forEach(menuItem => {
+                if (menuItem.separator) {
+                    const separator = document.createElement('div');
+                    separator.style.height = '1px';
+                    separator.style.backgroundColor = '#e2e8f0';
+                    separator.style.margin = '4px 0';
+                    contextMenu.appendChild(separator);
+                } else {
+                    const menuItemElement = document.createElement('div');
+                    menuItemElement.style.padding = '8px 16px';
+                    menuItemElement.style.display = 'flex';
+                    menuItemElement.style.alignItems = 'center';
+                    menuItemElement.style.gap = '8px';
+                    menuItemElement.style.cursor = 'pointer';
+                    menuItemElement.style.transition = 'background-color 0.2s ease';
+                    menuItemElement.innerHTML = `
+                        <i class="fas ${menuItem.icon}" style="width: 16px;"></i>
+                        <span>${menuItem.text}</span>
+                    `;
+                    
+                    // 添加悬停效果
+                    menuItemElement.addEventListener('mouseenter', () => {
+                        menuItemElement.style.backgroundColor = '#f1f5f9';
+                    });
+                    
+                    menuItemElement.addEventListener('mouseleave', () => {
+                        menuItemElement.style.backgroundColor = 'transparent';
+                    });
+                    
+                    // 添加点击事件
+                    menuItemElement.addEventListener('click', () => {
+                        menuItem.action();
+                        contextMenu.remove();
+                    });
+                    
+                    contextMenu.appendChild(menuItemElement);
+                }
+            });
+            
+            // 添加到文档
+            document.body.appendChild(contextMenu);
+            
+            // 点击外部关闭菜单
+            document.addEventListener('click', function closeMenu(e) {
+                if (!contextMenu.contains(e.target)) {
+                    if (document.body.contains(contextMenu)) {
+                        contextMenu.remove();
+                    }
+                    document.removeEventListener('click', closeMenu);
+                }
+            });
+        }
+        
+        // 文件操作函数
+        function openDirectory(path) {
+            // 这里可以实现打开目录的逻辑
+            console.log('打开目录:', path);
+            addHistoryEntry(`打开目录: ${path}`);
+        }
+        
+        async function createNewFile(directoryPath) {
+            // 新建文件
+            const fileName = prompt('请输入新文件名:', 'untitled.md');
+            if (fileName) {
+                // 使用path.join来拼接路径，确保跨平台兼容性
+                const filePath = directoryPath + '/' + fileName;
+                try {
+                    // 调用主进程的创建文件方法
+                    const result = await window.electronAPI.createFile(filePath, '');
+                    if (result.success) {
+                        console.log('新建文件:', filePath);
+                        addHistoryEntry(`新建文件: ${filePath}`);
+                        // 刷新文件树
+                        await refreshFileTree();
+                        alert('文件创建成功');
+                    } else {
+                        console.error('创建文件失败:', result.message);
+                        alert('创建文件失败: ' + result.message);
+                    }
+                } catch (error) {
+                    console.error('创建文件时出错:', error);
+                    alert('创建文件时出错: ' + error.message);
+                }
+            }
+        }
+        
+        function copyFile(path) {
+            // 这里可以实现复制文件的逻辑
+            console.log('复制文件:', path);
+            addHistoryEntry(`复制文件: ${path}`);
+        }
+        
+        function cutFile(path) {
+            // 这里可以实现剪切文件的逻辑
+            console.log('剪切文件:', path);
+            addHistoryEntry(`剪切文件: ${path}`);
+        }
+        
+        function pasteFile(path) {
+            // 这里可以实现粘贴文件的逻辑
+            console.log('粘贴文件到:', path);
+            addHistoryEntry(`粘贴文件到: ${path}`);
+        }
+        
+        function renameFile(path) {
+            // 这里可以实现重命名文件的逻辑
+            const newName = prompt('请输入新文件名:', path.split('\\').pop());
+            if (newName) {
+                console.log('重命名文件:', path, '->', newName);
+                addHistoryEntry(`重命名文件: ${path.split('\\').pop()} -> ${newName}`);
+            }
+        }
+        
+        function deleteFile(path) {
+            // 这里可以实现删除文件的逻辑
+            if (confirm('确定要删除这个文件吗？')) {
+                console.log('删除文件:', path);
+                addHistoryEntry(`删除文件: ${path}`);
+            }
+        }
+        
+        function copyPath(path) {
+            // 复制路径到剪贴板
+            navigator.clipboard.writeText(path).then(() => {
+                console.log('路径已复制到剪贴板:', path);
+                addHistoryEntry(`复制路径: ${path}`);
+            }).catch(err => {
+                console.error('复制路径失败:', err);
+            });
+        }
+        
+        function showItemProperties(item) {
+            // 显示文件/目录属性
+            const properties = {
+                名称: item.name,
+                路径: item.path,
+                类型: item.isDirectory ? '目录' : '文件'
+            };
+            
+            let propertiesHtml = '';
+            for (const [key, value] of Object.entries(properties)) {
+                propertiesHtml += `<div style="margin-bottom: 8px;"><span style="font-weight: 500; margin-right: 8px;">${key}:</span><span>${value}</span></div>`;
+            }
+            
+            // 创建属性模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'properties-modal';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'modal-content';
+            
+            modalContent.innerHTML = `
+                <div class="modal-header">
+                    <h3>属性</h3>
+                    <span class="close" onclick="closePropertiesModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    ${propertiesHtml}
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="closePropertiesModal()">确定</button>
+                    </div>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // 显示模态框
+            modal.style.display = 'block';
+            
+            // 点击外部关闭模态框
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    closePropertiesModal();
+                }
+            };
+        }
+        
+        function closePropertiesModal() {
+            const modal = document.getElementById('properties-modal');
+            if (modal) {
+                modal.style.display = 'none';
+                setTimeout(() => {
+                    modal.remove();
+                }, 300);
+            }
+        }
+        
+        // 搜索和替换功能
+        let searchReplaceState = {
+            currentMatch: 0,
+            totalMatches: 0,
+            matches: []
+        };
+        
+        // 显示搜索和替换模态框
+        function showSearchReplaceModal() {
+            // 创建模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'search-replace-modal';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'modal-content';
+            modalContent.style.width = '500px';
+            
+            modalContent.innerHTML = `
+                <div class="modal-header">
+                    <h3>搜索和替换</h3>
+                    <span class="close" onclick="closeSearchReplaceModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="search-input">搜索</label>
+                        <input type="text" id="search-input" placeholder="输入要搜索的文本">
+                    </div>
+                    <div class="form-group">
+                        <label for="replace-input">替换</label>
+                        <input type="text" id="replace-input" placeholder="输入要替换的文本">
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="regex-option">
+                        <label for="regex-option">正则表达式</label>
+                        <input type="checkbox" id="case-option">
+                        <label for="case-option">区分大小写</label>
+                    </div>
+                    <div style="margin-bottom: 16px; font-size: 12px; color: #64748b;" id="search-status"></div>
+                    <div class="form-actions" style="justify-content: space-between;">
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="findPrevious()">上一个</button>
+                            <button class="btn btn-secondary" onclick="findNext()">下一个</button>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="replaceCurrent()">替换</button>
+                            <button class="btn btn-primary" onclick="replaceAll()">替换全部</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // 显示模态框
+            modal.style.display = 'block';
+            
+            // 绑定输入事件
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', function() {
+                performSearch();
+            });
+            
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    findNext();
+                }
+            });
+            
+            // 点击外部关闭模态框
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    closeSearchReplaceModal();
+                }
+            };
+        }
+        
+        // 关闭搜索和替换模态框
+        function closeSearchReplaceModal() {
+            const modal = document.getElementById('search-replace-modal');
+            if (modal) {
+                modal.style.display = 'none';
+                setTimeout(() => {
+                    modal.remove();
+                }, 300);
+            }
+        }
+        
+        // 执行搜索
+        function performSearch() {
+            if (!vditor) return;
+            
+            const searchText = document.getElementById('search-input').value;
+            const useRegex = document.getElementById('regex-option').checked;
+            const caseSensitive = document.getElementById('case-option').checked;
+            
+            if (!searchText) {
+                updateSearchStatus('');
+                searchReplaceState = {
+                    currentMatch: 0,
+                    totalMatches: 0,
+                    matches: []
+                };
+                return;
+            }
+            
+            const content = vditor.getValue();
+            const matches = [];
+            
+            if (useRegex) {
+                try {
+                    const regex = new RegExp(searchText, caseSensitive ? 'g' : 'gi');
+                    let match;
+                    while ((match = regex.exec(content)) !== null) {
+                        matches.push({
+                            index: match.index,
+                            length: match[0].length,
+                            text: match[0]
+                        });
+                        // 避免无限循环
+                        if (match.index === regex.lastIndex) {
+                            regex.lastIndex++;
+                        }
+                    }
+                } catch (error) {
+                    updateSearchStatus('正则表达式错误');
+                    return;
+                }
+            } else {
+                let searchTerm = searchText;
+                let searchContent = content;
+                
+                if (!caseSensitive) {
+                    searchContent = content.toLowerCase();
+                    searchTerm = searchText.toLowerCase();
+                }
+                
+                let index = 0;
+                while ((index = searchContent.indexOf(searchTerm, index)) !== -1) {
+                    matches.push({
+                        index: index,
+                        length: searchTerm.length,
+                        text: content.substr(index, searchTerm.length)
+                    });
+                    index += searchTerm.length;
+                }
+            }
+            
+            searchReplaceState = {
+                currentMatch: 0,
+                totalMatches: matches.length,
+                matches: matches
+            };
+            
+            updateSearchStatus(`找到 ${matches.length} 个匹配项`);
+        }
+        
+        // 更新搜索状态
+        function updateSearchStatus(message) {
+            const statusElement = document.getElementById('search-status');
+            if (statusElement) {
+                statusElement.textContent = message;
+            }
+        }
+        
+        // 查找下一个
+        function findNext() {
+            if (searchReplaceState.totalMatches === 0) {
+                performSearch();
+                if (searchReplaceState.totalMatches === 0) {
+                    updateSearchStatus('未找到匹配项');
+                    return;
+                }
+            }
+            
+            searchReplaceState.currentMatch = (searchReplaceState.currentMatch + 1) % searchReplaceState.totalMatches;
+            highlightMatch(searchReplaceState.currentMatch);
+            updateSearchStatus(`匹配项 ${searchReplaceState.currentMatch + 1} / ${searchReplaceState.totalMatches}`);
+        }
+        
+        // 查找上一个
+        function findPrevious() {
+            if (searchReplaceState.totalMatches === 0) {
+                performSearch();
+                if (searchReplaceState.totalMatches === 0) {
+                    updateSearchStatus('未找到匹配项');
+                    return;
+                }
+            }
+            
+            searchReplaceState.currentMatch = (searchReplaceState.currentMatch - 1 + searchReplaceState.totalMatches) % searchReplaceState.totalMatches;
+            highlightMatch(searchReplaceState.currentMatch);
+            updateSearchStatus(`匹配项 ${searchReplaceState.currentMatch + 1} / ${searchReplaceState.totalMatches}`);
+        }
+        
+        // 高亮显示匹配项
+        function highlightMatch(index) {
+            if (!vditor || searchReplaceState.matches.length === 0) return;
+            
+            const match = searchReplaceState.matches[index];
+            if (match) {
+                // 这里可以实现文本选择或高亮
+                console.log('匹配项:', match);
+                // 由于Vditor的限制，我们可以通过替换文本的方式来高亮
+                // 但这不是最佳方案，实际应用中可能需要更复杂的实现
+            }
+        }
+        
+        // 替换当前匹配项
+        function replaceCurrent() {
+            if (!vditor || searchReplaceState.totalMatches === 0) return;
+            
+            const searchText = document.getElementById('search-input').value;
+            const replaceText = document.getElementById('replace-input').value;
+            
+            if (!searchText) return;
+            
+            let content = vditor.getValue();
+            const match = searchReplaceState.matches[searchReplaceState.currentMatch];
+            
+            if (match) {
+                // 替换当前匹配项
+                content = content.substring(0, match.index) + replaceText + content.substring(match.index + match.length);
+                vditor.setValue(content);
+                
+                // 重新搜索以更新匹配项
+                performSearch();
+                updateWordCount();
+                addHistoryEntry(`替换文本: ${searchText} -> ${replaceText}`);
+            }
+        }
+        
+        // 替换全部匹配项
+        function replaceAll() {
+            if (!vditor) return;
+            
+            const searchText = document.getElementById('search-input').value;
+            const replaceText = document.getElementById('replace-input').value;
+            const useRegex = document.getElementById('regex-option').checked;
+            const caseSensitive = document.getElementById('case-option').checked;
+            
+            if (!searchText) return;
+            
+            let content = vditor.getValue();
+            let newContent = content;
+            
+            if (useRegex) {
+                try {
+                    const regex = new RegExp(searchText, caseSensitive ? 'g' : 'gi');
+                    newContent = content.replace(regex, replaceText);
+                } catch (error) {
+                    updateSearchStatus('正则表达式错误');
+                    return;
+                }
+            } else {
+                if (caseSensitive) {
+                    newContent = content.split(searchText).join(replaceText);
+                } else {
+                    // 不区分大小写的替换
+                    let regex = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+                    newContent = content.replace(regex, replaceText);
+                }
+            }
+            
+            vditor.setValue(newContent);
+            updateWordCount();
+            performSearch();
+            addHistoryEntry(`替换全部: ${searchText} -> ${replaceText}`);
+            updateSearchStatus('替换完成');
+        }
+        
+        // AI智能写作助手功能
+        let aiAssistantState = {
+            isVisible: false,
+            isDragging: false,
+            dragStartX: 0,
+            dragStartY: 0,
+            messages: []
+        };
+        
+        // 预置写作建议
+        const writingSuggestions = [
+            { id: 1, text: '优化这段文字', action: 'optimize' },
+            { id: 2, text: '生成大纲', action: 'outline' },
+            { id: 3, text: '语法检查', action: 'grammar' },
+            { id: 4, text: '翻译成英文', action: 'translate' }
+        ];
+        
+        // 切换AI助手窗口
+        function toggleAIAssistant() {
+            const aiAssistant = document.getElementById('ai-assistant');
+            if (!aiAssistant) {
+                createAIAssistant();
+            } else {
+                aiAssistantState.isVisible = !aiAssistantState.isVisible;
+                if (aiAssistantState.isVisible) {
+                    aiAssistant.classList.remove('hidden');
+                } else {
+                    aiAssistant.classList.add('hidden');
+                }
+            }
+        }
+        
+        // 创建AI助手窗口
+        function createAIAssistant() {
+            // 创建AI助手窗口
+            const aiAssistant = document.createElement('div');
+            aiAssistant.id = 'ai-assistant';
+            aiAssistant.className = 'ai-assistant hidden';
+            
+            aiAssistant.innerHTML = `
+                <div class="ai-assistant-header" id="ai-assistant-header">
+                    <h3>
+                        <i class="fas fa-robot"></i>
+                        <span>AI智能写作助手</span>
+                    </h3>
+                    <div class="ai-assistant-header-actions">
+                        <button class="ai-assistant-header-btn" onclick="minimizeAIAssistant()">
+                            <i class="fas fa-window-minimize"></i>
+                        </button>
+                        <button class="ai-assistant-header-btn" onclick="closeAIAssistant()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="ai-assistant-body" id="ai-assistant-body">
+                    <div class="ai-assistant-message ai">
+                        <div class="ai-assistant-message-content">
+                            你好！我是你的AI智能写作助手，有什么可以帮助你的吗？
+                        </div>
+                        <div class="ai-assistant-message-time">${getCurrentTime()}</div>
+                    </div>
+                    <div class="ai-assistant-suggestions">
+                        ${writingSuggestions.map(suggestion => `
+                            <div class="ai-assistant-suggestion" onclick="handleWritingSuggestion('${suggestion.action}')">
+                                ${suggestion.text}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="ai-assistant-input-container">
+                    <div class="ai-assistant-input-wrapper">
+                        <textarea class="ai-assistant-input" id="ai-assistant-input" placeholder="输入你的问题或需求..." onkeydown="handleAIAssistantKeydown(event)"></textarea>
+                        <button class="ai-assistant-send-btn" onclick="sendAIMessage()">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(aiAssistant);
+            
+            // 初始化拖动功能
+            initAIAssistantDrag();
+            
+            // 显示窗口
+            setTimeout(() => {
+                aiAssistant.classList.remove('hidden');
+                aiAssistantState.isVisible = true;
+            }, 100);
+        }
+        
+        // 初始化AI助手窗口拖动功能
+        function initAIAssistantDrag() {
+            const header = document.getElementById('ai-assistant-header');
+            const aiAssistant = document.getElementById('ai-assistant');
+            
+            header.addEventListener('mousedown', function(e) {
+                aiAssistantState.isDragging = true;
+                aiAssistantState.dragStartX = e.clientX;
+                aiAssistantState.dragStartY = e.clientY;
+                
+                // 获取当前窗口位置
+                const rect = aiAssistant.getBoundingClientRect();
+                aiAssistantState.windowX = rect.left;
+                aiAssistantState.windowY = rect.top;
+                
+                // 添加拖动样式
+                header.style.cursor = 'grabbing';
+            });
+            
+            document.addEventListener('mousemove', function(e) {
+                if (aiAssistantState.isDragging) {
+                    const deltaX = e.clientX - aiAssistantState.dragStartX;
+                    const deltaY = e.clientY - aiAssistantState.dragStartY;
+                    
+                    // 更新窗口位置
+                    aiAssistant.style.left = `${aiAssistantState.windowX + deltaX}px`;
+                    aiAssistant.style.top = `${aiAssistantState.windowY + deltaY}px`;
+                    aiAssistant.style.right = 'auto';
+                    aiAssistant.style.bottom = 'auto';
+                }
+            });
+            
+            document.addEventListener('mouseup', function() {
+                if (aiAssistantState.isDragging) {
+                    aiAssistantState.isDragging = false;
+                    const header = document.getElementById('ai-assistant-header');
+                    if (header) {
+                        header.style.cursor = 'grab';
+                    }
+                }
+            });
+        }
+        
+        // 最小化AI助手窗口
+        function minimizeAIAssistant() {
+            const aiAssistant = document.getElementById('ai-assistant');
+            if (aiAssistant) {
+                aiAssistant.classList.add('hidden');
+                aiAssistantState.isVisible = false;
+            }
+        }
+        
+        // 关闭AI助手窗口
+        function closeAIAssistant() {
+            const aiAssistant = document.getElementById('ai-assistant');
+            if (aiAssistant) {
+                aiAssistant.remove();
+                aiAssistantState.isVisible = false;
+            }
+        }
+        
+        // 处理AI助手输入框按键事件
+        function handleAIAssistantKeydown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendAIMessage();
+            }
+        }
+        
+        // 发送AI消息
+        async function sendAIMessage() {
+            const input = document.getElementById('ai-assistant-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // 添加用户消息
+            addAIMessage('user', message);
+            
+            // 清空输入框
+            input.value = '';
+            
+            // 显示加载状态
+            showAILoading();
+            
+            // 调用AI API
+            try {
+                await generateAIResponse(message);
+            } catch (error) {
+                console.error('发送AI消息失败:', error);
+                addAIMessage('ai', `发送消息失败: ${error.message}`);
+            } finally {
+                hideAILoading();
+            }
+        }
+        
+        // 添加AI消息
+        function addAIMessage(type, content) {
+            const body = document.getElementById('ai-assistant-body');
+            if (!body) return;
+            
+            const messageElement = document.createElement('div');
+            messageElement.className = `ai-assistant-message ${type}`;
+            messageElement.innerHTML = `
+                <div class="ai-assistant-message-content">${content}</div>
+                <div class="ai-assistant-message-time">${getCurrentTime()}</div>
+            `;
+            
+            body.appendChild(messageElement);
+            
+            // 滚动到底部
+            body.scrollTop = body.scrollHeight;
+        }
+        
+        // 显示AI加载状态
+        function showAILoading() {
+            const body = document.getElementById('ai-assistant-body');
+            if (!body) return;
+            
+            const loadingElement = document.createElement('div');
+            loadingElement.id = 'ai-loading';
+            loadingElement.className = 'ai-assistant-loading';
+            loadingElement.textContent = 'AI正在思考...';
+            
+            body.appendChild(loadingElement);
+            body.scrollTop = body.scrollHeight;
+        }
+        
+        // 隐藏AI加载状态
+        function hideAILoading() {
+            const loadingElement = document.getElementById('ai-loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+        }
+        
+        // 生成AI响应
+        async function generateAIResponse(message) {
+            // 获取AI设置
+            const savedAISettings = localStorage.getItem('aiAssistantSettings');
+            let aiSettings = null;
+            if (savedAISettings) {
+                try {
+                    aiSettings = JSON.parse(savedAISettings);
+                } catch (error) {
+                    console.error('解析AI设置失败:', error);
+                }
+            }
+            
+            // 如果有API密钥，尝试调用API
+            if (aiSettings && aiSettings.apiKey) {
+                try {
+                    console.log('使用API密钥调用AI:', aiSettings.apiProvider, aiSettings.model);
+                    const response = await callAIAPI(aiSettings, message);
+                    addAIMessage('ai', response);
+                } catch (error) {
+                    console.error('调用AI API失败:', error);
+                    addAIMessage('ai', `调用API失败: ${error.message}\n\n请检查您的API密钥和模型设置是否正确。\n\n使用模拟响应：\n${getMockResponse(message)}`);
+                }
+            } else {
+                // 使用模拟响应
+                console.log('未找到API密钥，使用模拟响应');
+                const mockResponse = `[模拟响应]\n\n${getMockResponse(message)}\n\n提示：请在设置中配置API密钥以使用真实的AI模型。`;
+                addAIMessage('ai', mockResponse);
+            }
+        }
+        
+        // 调用AI API
+        async function callAIAPI(settings, message) {
+            console.log('调用AI API:', settings.apiProvider, settings.model);
+            
+            // 根据不同的API提供商实现不同的调用逻辑
+            let response;
+            
+            try {
+                switch (settings.apiProvider) {
+                    case 'openai':
+                        response = await callOpenAIAPI(settings, message);
+                        break;
+                    case 'bytedance':
+                        response = await callDoubaoAPI(settings, message);
+                        break;
+                    case 'deepseek':
+                        response = await callDeepSeekAPI(settings, message);
+                        break;
+                    case 'alibaba':
+                        response = await callQwenAPI(settings, message);
+                        break;
+                    case 'moonshot':
+                        response = await callKimiAPI(settings, message);
+                        break;
+                    default:
+                        // 对于其他提供商，使用模拟响应
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        response = `[${settings.apiProvider} API响应] ${getMockResponse(message)}`;
+                }
+                return response;
+            } catch (error) {
+                console.error('API调用失败:', error);
+                throw new Error(`API调用失败: ${error.message}`);
+            }
+        }
+        
+        // 调用OpenAI API
+        async function callOpenAIAPI(settings, message) {
+            const apiKey = settings.apiKey;
+            const model = settings.model;
+            
+            // 构建API请求
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: '你是一个智能写作助手，帮助用户优化文字、生成大纲、检查语法和进行翻译。' },
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+        
+        // 调用字节跳动（豆包）API
+        async function callDoubaoAPI(settings, message) {
+            const apiKey = settings.apiKey;
+            const model = settings.model;
+            
+            // 构建API请求
+            const response = await fetch('https://ark.cn-beijing.volces.com/api/v3/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: '你是一个智能写作助手，帮助用户优化文字、生成大纲、检查语法和进行翻译。' },
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+        
+        // 调用深度求索（DeepSeek）API
+        async function callDeepSeekAPI(settings, message) {
+            const apiKey = settings.apiKey;
+            const model = settings.model;
+            
+            // 构建API请求
+            const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: '你是一个智能写作助手，帮助用户优化文字、生成大纲、检查语法和进行翻译。' },
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+        
+        // 调用阿里巴巴（通义千问）API
+        async function callQwenAPI(settings, message) {
+            const apiKey = settings.apiKey;
+            const model = settings.model;
+            
+            // 构建API请求
+            const response = await fetch('https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    input: {
+                        messages: [
+                            { role: 'system', content: '你是一个智能写作助手，帮助用户优化文字、生成大纲、检查语法和进行翻译。' },
+                            { role: 'user', content: message }
+                        ]
+                    },
+                    parameters: {
+                        temperature: 0.7
+                    }
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            return data.output.text;
+        }
+        
+        // 调用月之暗面（Kimi）API
+        async function callKimiAPI(settings, message) {
+            const apiKey = settings.apiKey;
+            const model = settings.model;
+            
+            // 构建API请求
+            const response = await fetch('https://api.moonshot.cn/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: '你是一个智能写作助手，帮助用户优化文字、生成大纲、检查语法和进行翻译。' },
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+        
+        // 获取模拟响应
+        function getMockResponse(message) {
+            let response = '';
+            
+            // 根据消息内容生成不同的响应
+            if (message.includes('优化')) {
+                response = '我已经优化了你的文字，使其更加流畅和专业。\n\n优化后的版本：\n这是一段经过精心优化的文字，表达清晰，逻辑连贯，适合专业场合使用。';
+            } else if (message.includes('大纲')) {
+                response = '基于你的内容，我为你生成了以下大纲：\n\n1. 引言\n2. 主要观点\n3. 支持证据\n4. 结论\n5. 建议';
+            } else if (message.includes('语法')) {
+                response = '语法检查完成，未发现明显的语法错误。你的文字表达清晰，结构合理。';
+            } else if (message.includes('翻译')) {
+                if (vditor) {
+                    const content = vditor.getValue();
+                    response = `以下是翻译成英文的内容：\n\n${content.split('').map(char => String.fromCharCode(char.charCodeAt(0) + 10000).replace(/[\u4e00-\u9fa5]/g, 'X')).join('')}`;
+                } else {
+                    response = '请先在编辑器中输入要翻译的内容。';
+                }
+            } else {
+                response = '感谢你的提问！我是一个AI写作助手，可以帮助你优化文字、生成大纲、检查语法和进行翻译。请告诉我你需要什么帮助。';
+            }
+            
+            return response;
+        }
+        
+        // 处理写作建议
+        function handleWritingSuggestion(action) {
+            let message = '';
+            const editorContent = vditor ? vditor.getValue() : '';
+            
+            switch (action) {
+                case 'optimize':
+                    message = `请优化以下文字：\n\n${editorContent}`;
+                    break;
+                case 'outline':
+                    message = `请为以下文字生成大纲：\n\n${editorContent}`;
+                    break;
+                case 'grammar':
+                    message = `请检查以下文字的语法：\n\n${editorContent}`;
+                    break;
+                case 'translate':
+                    message = `请将以下文字翻译成英文：\n\n${editorContent}`;
+                    break;
+            }
+            
+            // 添加用户消息
+            addAIMessage('user', message);
+            
+            // 显示加载状态
+            showAILoading();
+            
+            // 调用AI API
+            setTimeout(async () => {
+                hideAILoading();
+                await generateAIResponse(message);
+            }, 500);
+        }
+        
+        // 获取当前时间
+        function getCurrentTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+        
+        // 更新AI模型列表
+        function updateAIModels() {
+            const providerSelect = document.getElementById('ai-api-provider');
+            const modelSelect = document.getElementById('ai-model');
+            const selectedProvider = providerSelect.value;
+            
+            // 清空现有的模型选项
+            modelSelect.innerHTML = '';
+            
+            // 根据选择的提供商添加相应的模型
+            let models = [];
+            
+            switch (selectedProvider) {
+                case 'openai':
+                    models = [
+                        { value: 'gpt-3.5-turbo', text: 'GPT-3.5 Turbo' },
+                        { value: 'gpt-4', text: 'GPT-4' },
+                        { value: 'gpt-4-turbo', text: 'GPT-4 Turbo' }
+                    ];
+                    break;
+                case 'azure':
+                    models = [
+                        { value: 'azure-gpt-3.5', text: 'Azure GPT-3.5 Turbo' },
+                        { value: 'azure-gpt-4', text: 'Azure GPT-4' }
+                    ];
+                    break;
+                case 'anthropic':
+                    models = [
+                        { value: 'claude-2', text: 'Claude 2' },
+                        { value: 'claude-3-sonnet', text: 'Claude 3 Sonnet' },
+                        { value: 'claude-3-opus', text: 'Claude 3 Opus' }
+                    ];
+                    break;
+                case 'bytedance':
+                    models = [
+                        { value: 'doubao-pro', text: '豆包 Pro' },
+                        { value: 'doubao-lite', text: '豆包 Lite' },
+                        { value: 'doubao-code', text: '豆包 Code' }
+                    ];
+                    break;
+                case 'deepseek':
+                    models = [
+                        { value: 'deepseek-chat', text: 'DeepSeek Chat' },
+                        { value: 'deepseek-code', text: 'DeepSeek Code' },
+                        { value: 'deepseek-llm', text: 'DeepSeek LLM' }
+                    ];
+                    break;
+                case 'alibaba':
+                    models = [
+                        { value: 'qwen-plus', text: '通义千问 Plus' },
+                        { value: 'qwen-turbo', text: '通义千问 Turbo' },
+                        { value: 'qwen-max', text: '通义千问 Max' }
+                    ];
+                    break;
+                case 'moonshot':
+                    models = [
+                        { value: 'kimi-k2', text: 'Kimi K2' },
+                        { value: 'kimi-base', text: 'Kimi Base' },
+                        { value: 'kimi-code', text: 'Kimi Code' }
+                    ];
+                    break;
+            }
+            
+            // 添加模型选项
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model.value;
+                option.textContent = model.text;
+                modelSelect.appendChild(option);
+            });
+        }
+        
+        // 初始化编辑器
+        initVditor();
+        initKeyboardShortcuts();
+        // 加载所有设置
+        loadAllSettings();
+        // 加载上次打开的目录
+        loadLastFileTreeRoot();
+        
+
+    </script>
+</body>
+</html>

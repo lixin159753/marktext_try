@@ -1,0 +1,41 @@
+# MarkText 设置文件
+# 保存应用设置和上次打开的文件路径
+
+# 应用设置
+app:
+  # 默认编辑模式: ir (即时渲染), sv (分屏预览), wysiwyg (所见即所得)
+  defaultMode: "ir"
+  # 默认主题: light, dark
+  defaultTheme: "light"
+  # 默认保存位置
+  defaultSavePath: "C:\\Users\\User\\Documents"
+
+# 快捷键设置
+shortcuts:
+  new-file: "Ctrl+N"
+  open-file: "Ctrl+O"
+  save-file: "Ctrl+S"
+  save-as: "Ctrl+Shift+S"
+  export-html: "Ctrl+E"
+  export-pdf: "Ctrl+P"
+  add-tab: "Ctrl+T"
+  close-tab: "Ctrl+W"
+  switch-to-edit: "Ctrl+1"
+  switch-to-file-tree: "Ctrl+2"
+  switch-to-snippets: "Ctrl+3"
+
+# AI智能助手设置
+ai:
+  # API密钥
+  apiKey: ""
+  # API提供商: openai, bytedance, deepseek, alibaba, moonshot
+  apiProvider: "openai"
+  # 模型名称
+  model: "gpt-3.5-turbo"
+
+# 上次打开的文件
+lastOpened:
+  # 上次打开的文件路径
+  filePath: ""
+  # 上次打开的目录路径
+  directoryPath: ""
